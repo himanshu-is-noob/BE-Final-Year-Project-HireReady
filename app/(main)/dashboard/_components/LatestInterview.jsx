@@ -1,61 +1,260 @@
+// "use client"
+// import React, { useCallback, useRef, useEffect, useState } from 'react'
+// import { Camera, RotateCcw, AlertCircle } from 'lucide-react';
+// import { Button } from '@/components/ui/button';
+// import { Plus } from 'lucide-react';
+// import { supabase } from '@/services/supabaseClient';
+// import { useUser } from '@/app/provider';
+// import { usePageVisibility } from '@/hooks/usePageVisibility';
+// import InterviewCard from './InterviewCard';
+// import { Skeleton } from '@/components/ui/skeleton';
+// import { toast } from 'sonner';
+
+// function LatestInterview() {
+//   const [interviewList, setInterviewList] = useState([]);
+//   const [loading, setLoading] = useState(true); // Start with true to show skeleton
+//   const [error, setError] = useState(null);
+//   const [retryCount, setRetryCount] = useState(0);
+//   const [hasAttemptedFetch, setHasAttemptedFetch] = useState(false);
+//   const { user } = useUser();
+//   const abortControllerRef = useRef(null);
+//   const fetchTimeoutRef = useRef(null);
+
+//   const GetInterviewList = useCallback(async (isRetry = false) => {
+//     // Prevent race conditions
+//     if (abortControllerRef.current) {
+//       abortControllerRef.current.abort();
+//     }
+
+//     if (fetchTimeoutRef.current) {
+//       clearTimeout(fetchTimeoutRef.current);
+//     }
+
+//     abortControllerRef.current = new AbortController();
+
+//     if (!user?.email) {
+//       console.log("No user email available");
+//       setError(null);
+//       setInterviewList([]);
+//       setLoading(false);
+//       setHasAttemptedFetch(true);
+//       return;
+//     }
+
+//     try {
+//       setLoading(true);
+//       setError(null);
+
+//       // Fetch data from Supabase (no strict timeout - let it complete naturally)
+//       const { data: Interviews, error } = await supabase
+//         .from('Interviews')
+//         .select('*')
+//         .eq('userEmail', user.email)
+//         .order('created_at', { ascending: false })
+//         .limit(6);
+
+//       if (abortControllerRef.current?.signal.aborted) {
+//         return;
+//       }
+
+//       if (error) {
+//         throw new Error(error.message || 'Failed to fetch interviews');
+//       }
+
+//       setInterviewList(Interviews || []);
+//       setError(null);
+//       setRetryCount(0);
+//       setHasAttemptedFetch(true);
+
+//       if (!isRetry) {
+//         toast.success('Latest interviews loaded');
+//       }
+//     } catch (err) {
+//       if (err.name === 'AbortError') return;
+
+//       console.error('Error fetching interviews:', err);
+//       setError(err.message);
+//       setInterviewList([]);
+//       setHasAttemptedFetch(true);
+
+//       // Auto-retry with exponential backoff
+//       if (retryCount < 3) {
+//         const backoffDelay = Math.min(1000 * Math.pow(2, retryCount), 5000);
+//         toast.error(`Failed to load. Retrying in ${backoffDelay / 1000}s...`);
+        
+//         fetchTimeoutRef.current = setTimeout(() => {
+//           setRetryCount(prev => prev + 1);
+//         }, backoffDelay);
+//       } else {
+//         toast.error('Failed to load interviews');
+//       }
+//     } finally {
+//       setLoading(false);
+//       if (fetchTimeoutRef.current) {
+//         clearTimeout(fetchTimeoutRef.current);
+//       }
+//     }
+//   }, [user?.email, retryCount]);
+
+//   useEffect(() => {
+//     GetInterviewList();
+
+//     return () => {
+//       if (abortControllerRef.current) {
+//         abortControllerRef.current.abort();
+//       }
+//       if (fetchTimeoutRef.current) {
+//         clearTimeout(fetchTimeoutRef.current);
+//       }
+//     };
+//   }, [user?.email, GetInterviewList, retryCount]);
+
+//   const handleRetry = () => {
+//     setRetryCount(0);
+//     GetInterviewList(true);
+//   };
+
+//   // Refetch data when page becomes visible or window gets focus
+//   usePageVisibility(() => {
+//     if (user?.email) {
+//       GetInterviewList();
+//     }
+//   }, [user?.email, GetInterviewList]);
+
+//   const LoadingSkeleton = () => (
+//     <div className='grid grid-cols-2 xl:grid-cols-3 gap-5 mt-4'>
+//       {[1, 2, 3].map((item) => (
+//         <div key={item} className='p-4 rounded-lg border'>
+//           <Skeleton className='h-40 w-full rounded-lg mb-3' />
+//           <Skeleton className='h-4 w-3/4 mb-2' />
+//           <Skeleton className='h-4 w-1/2' />
+//         </div>
+//       ))}
+//     </div>
+//   );
+
+//   return (
+//     <div className='my-5'>
+//       <h2 className='font-bold text-xl mb-4'>Previously Created Interviews</h2>
+
+//       <div>
+//         {loading && <LoadingSkeleton />}
+
+//         {error && !loading && (
+//           <div className='p-4 flex flex-col items-start gap-3 rounded-lg mt-5 bg-red-50 border border-red-200'>
+//             <div className='flex items-center gap-2'>
+//               <AlertCircle className='text-red-600 h-5 w-5' />
+//               <span className='font-semibold text-red-800'>Error: {error}</span>
+//             </div>
+//             <Button 
+//               onClick={handleRetry} 
+//               className='bg-red-600 hover:bg-red-700 text-white flex items-center gap-2'
+//             >
+//               <RotateCcw size={16} /> Retry
+//             </Button>
+//           </div>
+//         )}
+
+//         {!loading && !error && hasAttemptedFetch && interviewList?.length === 0 && (
+//           <div className='p-8 flex flex-col items-center gap-3 rounded-xl mt-5 bg-gray-50'>
+//             <Camera className='text-primary bg-blue-100 rounded-lg h-8 w-8 p-2' />
+//             <h2>You don't have any interview created!</h2>
+//             <Button className='bg-primary'><Plus /> Create New Interview</Button>
+//           </div>
+//         )}
+
+//         {!loading && !error && interviewList && interviewList.length > 0 && (
+//           <div className='grid grid-cols-2 xl:grid-cols-3 gap-5 mt-4'>
+//             {interviewList.map((item, index) => (
+//               <InterviewCard interview={item} key={item.id || index} />
+//             ))}
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   )
+// }
+
+// export default LatestInterview
+
 "use client"
 import React, { useEffect, useState } from 'react'
-import { Camera } from 'lucide-react';
+import { Camera, Plus, AlertCircle, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
-import { supabase } from '@/services/supabaseClient';
 import { useUser } from '@/app/provider';
 import InterviewCard from './InterviewCard';
-import { toast } from 'sonner';
+import { Skeleton } from '@/components/ui/skeleton';
 
 function LatestInterview() {
-    const [interviewList , setInterviewList] = useState([]);
-    const {user} = useUser();
+  const [interviewList, setInterviewList] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const { user } = useUser();
 
-    useEffect(()=>{
-        user&&GetInterviewList() ;
-    },[user])
-
-    const GetInterviewList = async() => { 
-      if(!user){
-        console.log("There is No User Details")
-      }
-      let { data: Interviews, error } = await supabase
-        .from('Interviews')
-        .select('*')
-        .eq('userEmail' , user?.email)
-        .limit(6)
-          
-     
-      setInterviewList(Interviews);
+  const fetchInterviews = async () => {
+    if (!user?.email) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/get-interviews?email=${user.email}&limit=6`);
+      const { data, error } = await res.json();
+      if (error) throw new Error(error);
+      setInterviewList(data || []);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
+  };
+
+  useEffect(() => {
+    fetchInterviews();
+  }, [user?.email]);
+
+  if (loading) return <LoadingSkeleton />;
+
+  if (error) return (
+    <div className='p-4 flex flex-col items-start gap-3 rounded-lg mt-5 bg-red-50 border border-red-200'>
+      <div className='flex items-center gap-2'>
+        <AlertCircle className='text-red-600 h-5 w-5' />
+        <span className='font-semibold text-red-800'>{error}</span>
+      </div>
+      <Button onClick={fetchInterviews} className='bg-red-600 hover:bg-red-700 text-white flex items-center gap-2'>
+        <RotateCcw size={16} /> Retry
+      </Button>
+    </div>
+  );
+
+  if (interviewList.length === 0) return (
+    <div className='p-8 flex flex-col items-center gap-3 rounded-xl mt-5 bg-gray-50'>
+      <Camera className='text-primary bg-blue-100 rounded-lg h-8 w-8 p-2' />
+      <h2>You don't have any interview created!</h2>
+      <Button className='bg-primary'><Plus /> Create New Interview</Button>
+    </div>
+  );
 
   return (
     <div className='my-5'>
-      <h2 className='font-bold text-xl'>Previously Created Interviews</h2>
-
-      <div>
-        {interviewList?.length == 0 && 
-        <div className='p-8 flex flex-col items-center gap-3 rounded-xl mt-5 bg-gray-50'> 
-            <Camera className='text-primary bg-blue-100 rounded-lg h-8 w-8 p-2'/>
-            <h2>You don't have any interview created !</h2>
-            <Button className='bg-primary'><Plus/> Create New Interview</Button>
-        </div>
-        }
-
-        {
-           interviewList && 
-          <div className='grid grid-cols-2 xl:grid-cols-3 gap-5 mt-4'>
-            {
-              [...interviewList].reverse().map((item, index) => (
-                <InterviewCard interview={item} key={index} />
-              ))
-            }
-          </div>
-        }
+      <h2 className='font-bold text-xl mb-4'>Previously Created Interviews</h2>
+      <div className='grid grid-cols-2 xl:grid-cols-3 gap-5 mt-4'>
+        {interviewList.map((item, index) => (
+          <InterviewCard interview={item} key={item.id || index} />
+        ))}
       </div>
     </div>
-  )
+  );
 }
 
-export default LatestInterview
+const LoadingSkeleton = () => (
+  <div className='grid grid-cols-2 xl:grid-cols-3 gap-5 mt-4'>
+    {[1, 2, 3].map((i) => (
+      <div key={i} className='p-4 rounded-lg border'>
+        <Skeleton className='h-40 w-full rounded-lg mb-3' />
+        <Skeleton className='h-4 w-3/4 mb-2' />
+        <Skeleton className='h-4 w-1/2' />
+      </div>
+    ))}
+  </div>
+);
+
+export default LatestInterview;

@@ -155,6 +155,31 @@ function QuestionList({formData , onCreateLink}) {
   } finally {
     setSaveLoading(false);
   }
+
+  //  if (!questions || questions.length === 0) return toast('No questions to save!');
+  // if (saveLoading) return;
+
+  // setSaveLoading(true);
+  // const interview_id = uuidv4();
+
+  // try {
+  //   const res = await axios.post('/api/save-interview', {
+  //     formData,
+  //     questions,
+  //     userEmail: user?.email,
+  //     interview_id,
+  //   });
+
+  //   if (!res.data.success) throw new Error(res.data.error);
+
+  //   toast.success('Saved!');
+  //   onCreateLink?.(interview_id);
+
+  // } catch (error) {
+  //   toast.error(`Failed: ${error.message}`);
+  // } finally {
+  //   setSaveLoading(false);
+  // }
 };
 
   return (

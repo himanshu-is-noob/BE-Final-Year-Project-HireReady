@@ -1,11 +1,12 @@
 "use client"
 import { UserDetailContext } from '@/context/UserDetailContext';
 import { supabase } from '@/services/supabaseClient'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, useRef } from 'react'
 
 const Provider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const sessionRefreshIntervalRef = useRef(null);
 
   useEffect(() => {
     // Check for existing session on component mount
@@ -35,10 +36,67 @@ const Provider = ({ children }) => {
       }
     );
 
+    // Start periodic session refresh (every 5 minutes)
+    sessionRefreshIntervalRef.current = setInterval(async () => {
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user && !user) {
+          // Session exists but user is null - restore user
+          console.log('Session recovered, restoring user...');
+          await CreateNewUser(session.user);
+        }
+      } catch (error) {
+        console.error("Error during periodic session check:", error);
+      }
+    }, 5 * 60 * 1000); // 5 minutes
+
+    // Handle page visibility - refresh session when tab becomes visible
+    const handleVisibilityChange = async () => {
+      if (!document.hidden) {
+        // Page became visible - refresh session immediately
+        console.log('Page became visible, refreshing session...');
+        try {
+          const { data: { session } } = await supabase.auth.getSession();
+          if (session?.user) {
+            if (!user) {
+              // Session recovered
+              await CreateNewUser(session.user);
+            }
+          }
+        } catch (error) {
+          console.error("Error refreshing session on visibility change:", error);
+        }
+      }
+    };
+
+    // Handle window focus - refresh session when window gets focus
+    const handleWindowFocus = async () => {
+      console.log('Window got focus, refreshing session...');
+      try {
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          if (!user) {
+            // Session recovered
+            await CreateNewUser(session.user);
+          }
+        }
+      } catch (error) {
+        console.error("Error refreshing session on window focus:", error);
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleWindowFocus);
+
     return () => {
       subscription.unsubscribe();
+      if (sessionRefreshIntervalRef.current) {
+        clearInterval(sessionRefreshIntervalRef.current);
+      }
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleWindowFocus);
     };
-  }, []);
+  }, [user]);
 
   const CreateNewUser = async (userData) => {
     try {
