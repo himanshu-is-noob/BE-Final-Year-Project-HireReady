@@ -6,7 +6,7 @@ export async function POST(req) {
     const body = await req.json();
     const { formData, questions, userEmail, interview_id } = body;
 
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('Interviews')
       .insert([{
         jobPosition: formData.jobPosition || '',
@@ -19,7 +19,6 @@ export async function POST(req) {
       }]);
 
     if (error) throw error;
-
     return NextResponse.json({ success: true, interview_id });
 
   } catch (error) {
