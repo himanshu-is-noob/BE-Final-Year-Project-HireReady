@@ -120,7 +120,7 @@ function Header() {
       <div className="hidden md:flex items-center gap-7">
         {[
           { label: "Mock Interview", href: "/dashboard" },
-          { label: "Cover Letter", href: "/aicoverletter/dashboard" },
+          { label: "Cover Letter", href: "https://cover-letter-generator-vert.vercel.app/" },
           { label: "Roadmap", href: "https://hireready-ai-roadmap-generator-yuxd.vercel.app/" },
           { label: "Resume", href: "https://resumeanalyzerhireready.streamlit.app/" },
         ].map((item) => (

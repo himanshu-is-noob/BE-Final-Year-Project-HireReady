@@ -33,7 +33,7 @@ const modules = [
     tagline: "Write Once. Impress Always.",
     description:
       "Generate compelling, personalized cover letters in seconds. Tailored to each job posting to maximize your chances of landing an interview.",
-    path: "/aicoverletter/dashboard",
+    path: "https://cover-letter-generator-vert.vercel.app/",
     icon: (
       <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-10 h-10">
         <rect x="8" y="4" width="28" height="36" rx="3" fill="currentColor" opacity="0.15" />
