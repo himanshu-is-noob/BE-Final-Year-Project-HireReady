@@ -1,4 +1,4 @@
-import { BriefcaseBusinessIcon, Calendar, Code2Icon, LayoutDashboard, List, MessagesSquare, Puzzle, Settings, User2Icon, WalletCards } from "lucide-react";
+import { BriefcaseBusinessIcon, Calendar, Code2Icon, HelpCircle, HelpCircleIcon, LayoutDashboard, List, MessagesSquare, Puzzle, Settings, User2Icon, WalletCards } from "lucide-react";
 import { Crown } from 'lucide-react';
 
 export const SidebarOptions = [
@@ -28,9 +28,9 @@ export const SidebarOptions = [
         path:'/billing'
     },
     {
-        name : 'Settings',
-        icon:Settings , 
-        path:'/settings'
+        name : 'Help',
+        icon:HelpCircle , 
+        path:'/help'
     }
     
 ]
